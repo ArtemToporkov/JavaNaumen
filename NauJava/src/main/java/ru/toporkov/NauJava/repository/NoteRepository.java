@@ -1,51 +1,15 @@
 package ru.toporkov.NauJava.repository;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.repository.query.Param;
 import ru.toporkov.NauJava.entity.Note;
-
 import java.util.List;
 
-@Component
-public class NoteRepository implements CrudRepository<Note, Long> {
+public interface NoteRepository extends CrudRepository<Note, Long>, NoteRepositoryCustom {
 
-    private final List<Note> noteContainer;
+    List<Note> findByTitleAndContentContaining(String title, String contentPart);
 
-    @Autowired
-    public NoteRepository(List<Note> noteContainer) {
-        this.noteContainer = noteContainer;
-    }
-
-    @Override
-    public void create(Note entity) {
-        noteContainer.add(entity);
-    }
-
-    @Override
-    public Note read(Long id) {
-        for (Note note : noteContainer) {
-            if (note.getId().equals(id)) {
-                return note;
-            }
-        }
-        return null;
-    }
-
-    @Override
-    public void update(Note entity) {
-        Note existingNote = read(entity.getId());
-        if (existingNote != null) {
-            existingNote.setTitle(entity.getTitle());
-            existingNote.setContent(entity.getContent());
-            existingNote.setTag(entity.getTag());
-        }
-    }
-
-    @Override
-    public void delete(Long id) {
-        Note existingNote = read(id);
-        if (existingNote != null) {
-            noteContainer.remove(existingNote);
-        }
-    }
+    @Query("SELECT n FROM Note n WHERE n.category.name = :categoryName")
+    List<Note> findByCategoryName(@Param("categoryName") String categoryName);
 }
