@@ -1,54 +1,63 @@
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 public class FourthTask {
 
     public static void main(String[] args) {
 
-        try (HttpClient client = HttpClient.newHttpClient()) {
+        HttpClient client = HttpClient.newHttpClient();
+        ObjectMapper mapper = new ObjectMapper();
 
+        HeaderExtractor extractor = new HeaderExtractor(client, mapper);
+        extractor.extractAndPrintHeaders();
+
+    }
+}
+
+class HeaderExtractor {
+
+    private final HttpClient client;
+    private final ObjectMapper objectMapper;
+
+    public HeaderExtractor(HttpClient client, ObjectMapper objectMapper) {
+        this.client = client;
+        this.objectMapper = objectMapper;
+    }
+
+    public void extractAndPrintHeaders() {
+        try {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://httpbin.org/headers"))
                     .build();
 
-            HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
-            String body = response.body();
+            JsonNode rootNode = objectMapper.readTree(response.body());
+            JsonNode headersNode = rootNode.get("headers");
 
-            int start = body.indexOf("\"headers\":");
-            if (start == -1) {
-                System.out.println("no headers");
-                return;
-            }
+            if (headersNode != null && headersNode.isObject()) {
+                List<String> headerValues = new ArrayList<>();
+                Iterator<JsonNode> elements = headersNode.elements();
 
-            int openBrace = body.indexOf("{", start);
-            int closeBrace = body.indexOf("}", openBrace);
-
-            String headersBlock = body.substring(openBrace + 1, closeBrace);
-
-            headersBlock = headersBlock.replace("\n", "").replace(" ", "");
-
-            String[] pairs = headersBlock.split(",");
-
-            for (int i = 0; i < pairs.length; i++) {
-                String pair = pairs[i];
-
-                String[] keyValue = pair.split(":");
-
-                if (keyValue.length == 2) {
-                    String value = keyValue[1].replace("\"", "");
-                    System.out.print(value);
-
-                    if (i < pairs.length - 1) {
-                        System.out.print(", ");
-                    }
+                while (elements.hasNext()) {
+                    headerValues.add(elements.next().asText());
                 }
+
+                System.out.println(String.join(", ", headerValues));
+            } else {
+                System.out.println("no headers");
             }
         } catch (IOException | InterruptedException e) {
+            System.out.println("something went wrong with parsing response");
             throw new RuntimeException(e);
         }
     }
