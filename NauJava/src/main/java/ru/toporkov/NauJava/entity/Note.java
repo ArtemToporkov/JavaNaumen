@@ -1,5 +1,6 @@
 package ru.toporkov.NauJava.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import java.util.List;
 
@@ -17,10 +18,12 @@ public class Note {
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnoreProperties({"notes"})
     private User user;
 
     @ManyToOne
     @JoinColumn(name = "category_id")
+    @JsonIgnoreProperties({"notes"})
     private Category category;
 
     @ManyToMany
@@ -29,9 +32,11 @@ public class Note {
             joinColumns = @JoinColumn(name = "note_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id")
     )
+            @JsonIgnoreProperties({"notes"})
     private List<Tag> tags;
 
     @OneToMany(mappedBy = "note", cascade = CascadeType.ALL)
+            @JsonIgnoreProperties({"note"})
     private List<Attachment> attachments;
 
     public Long getId() {
