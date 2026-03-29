@@ -124,6 +124,8 @@ class TransactionAndQueryTest {
     void testCustomQueries() {
         User user = new User();
         user.setUsername("TestUser");
+        user.setPassword("secret");
+        user.setRole("ROLE_USER");
         user.setEmail("test@test.com");
         user.setRegistrationDate(LocalDateTime.now());
         user = saveTrackedUser(user);
@@ -159,6 +161,8 @@ class TransactionAndQueryTest {
     void testTransactionCommit() {
         User user = new User();
         user.setUsername("TxUser");
+        user.setPassword("secret");
+        user.setRole("ROLE_USER");
         user.setEmail("tx@test.com");
         user.setRegistrationDate(LocalDateTime.now());
         user = saveTrackedUser(user);
@@ -195,6 +199,8 @@ class TransactionAndQueryTest {
     void testTransactionRollback() {
         User user = new User();
         user.setUsername("RollbackUser");
+        user.setPassword("secret");
+        user.setRole("ROLE_USER");
         user.setEmail("rb@test.com");
         user.setRegistrationDate(LocalDateTime.now());
         user = saveTrackedUser(user);
@@ -216,8 +222,8 @@ class TransactionAndQueryTest {
         saveTrackedNote(note);
 
         Mockito.doThrow(new RuntimeException("forced rollback for test"))
-            .when(categoryRepositorySpy)
-            .delete(Mockito.argThat(category -> transactionName.equals(category.getName())));
+                .when(categoryRepositorySpy)
+                .delete(Mockito.argThat(category -> transactionName.equals(category.getName())));
 
         Assertions.assertThrows(RuntimeException.class, () -> {
             categoryService.deleteCategoryAndNotes(transactionName);
